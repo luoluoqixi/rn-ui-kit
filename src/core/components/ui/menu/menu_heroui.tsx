@@ -49,7 +49,7 @@ function MenuItems({ items, menubarOwner, compact }: { items: MenuEntry[]; menub
     </Menu.ItemIndicator>;
     const content = <>
       {choice && item.selectionIndicatorPosition !== "right" && indicator}
-      {(item.icon != null || item.reserveIconSpace) && <span className="flex size-5 shrink-0 items-center justify-center" style={compact ? { width: 16, height: 16 } : undefined}>{item.icon}</span>}
+      {(item.icon != null || item.reserveIconSpace) && <span className="flex size-5 shrink-0 items-center justify-center" style={compact ? { width: 16, height: 16, ...(item.subtitle == null ? { translate: "0 -1px" } : {}) } : undefined}>{item.icon}</span>}
       <span className="flex min-w-0 flex-1 flex-col"><Label style={compact ? compactLabelStyle : undefined}>{item.label}</Label>
         {item.subtitle && <Description style={compact ? compactDetailStyle : undefined}>{item.subtitle}</Description>}</span>
       {item.shortcut != null && <span className="shrink-0 text-sm text-muted" style={compact ? compactDetailStyle : undefined}>{item.shortcut}</span>}

@@ -41,7 +41,6 @@ export type TabsProps = FieldSlotProps<
   | "defaultSelectedKey"
   | "onSelectionChange"
   | "isDisabled"
-  | "orientation"
 > & {
   items: TabsItemData[];
   value?: string;

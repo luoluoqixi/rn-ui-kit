@@ -163,6 +163,9 @@ export function NativeListDropdownItem(props: NativeListDropdownItemProps) {
         >
           <Dropdown
             {...dropdownProps}
+            contentProps={Platform.OS === "web" && !["left", "right"].includes(dropdownProps.contentProps?.side ?? "bottom")
+              ? { align: "end", ...dropdownProps.contentProps }
+              : dropdownProps.contentProps}
             __menuRef={menuRef}
             {...(dropdownProps.open === undefined ? {} : { open: dropdownProps.open })}
             nativeHaptics={inheritedHaptics}

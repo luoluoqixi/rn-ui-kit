@@ -199,6 +199,9 @@ export function NativeListSelectItem(props: NativeListSelectItemProps) {
           <Select
             ref={selectRef}
             {...(selectProps as any)}
+            contentProps={Platform.OS === "web" && !["left", "right"].includes(selectProps.contentProps?.side ?? "bottom")
+              ? { align: "end", ...selectProps.contentProps }
+              : selectProps.contentProps}
             nativeTrigger
             nativeTriggerIcon={selectProps.nativeTriggerIcon ?? "chevrons-up-down"}
             nativeHaptics={inheritedHaptics}
