@@ -1,5 +1,7 @@
-import { Fragment, type ComponentProps, type CSSProperties } from "react";
+import { Fragment, useContext, useMemo, useRef, type ComponentProps, type CSSProperties } from "react";
 import { Dropdown as Menu } from "@heroui/react/dropdown";
+import { RootMenuTriggerStateContext } from "react-aria-components/Menu";
+import { mergeRefs } from "react-aria/mergeRefs";
 import { Label } from "@heroui/react/label";
 import { Description } from "@heroui/react/description";
 import { Separator } from "../separator";
@@ -9,6 +11,7 @@ import { useOverlayPortalContainer } from "../utils/overlay/overlay_portal_scope
 import { HeroUIOverlayLayer } from "../utils/overlay/heroui_layer.web";
 import { cn } from "../utils/cn";
 import { useMenuConfig } from "../context_menu/menu_provider";
+import { fitContextMenuAnchorY } from "../context_menu/context_menu_position";
 import type { MenuEntry, MenuSurfaceProps } from "./types";
 
 // Scoped Dialog / Sheet hosts may have zero size. Size against the viewport.
@@ -77,7 +80,7 @@ function MenuItems({ items, menubarOwner, compact }: { items: MenuEntry[]; menub
   })}</>;
 }
 
-export function MenuSurface({ items, contentProps: c, accessibilityLabel, isNonModal, menubarOwner, onKeyDownCapture }: MenuSurfaceProps) {
+export function MenuSurface({ items, contentProps: c, accessibilityLabel, fitContextMenuToViewport, isNonModal, menubarOwner, onKeyDownCapture }: MenuSurfaceProps) {
   const font = textWebStyle(useDefaultTextStyle());
   const container = useOverlayPortalContainer();
   const config = useMenuConfig();
@@ -86,23 +89,43 @@ export function MenuSurface({ items, contentProps: c, accessibilityLabel, isNonM
   // RAC builds its collection after the first position pass. A maxHeight on
   // Popover prevents that pass from resetting the initial (empty) height, so
   // a bottom menu stays squeezed instead of flipping. Bound the menu instead.
-  const contentMaxHeight = c?.maxHeight ?? maxHeight ?? config.webContentMaxHeight ?? 320;
+  const contentMaxHeight = c?.maxHeight ?? maxHeight ?? config.webContentMaxHeight ?? (fitContextMenuToViewport ? "100dvh" : 320);
   const side = c?.side ?? "bottom";
   const horizontal = side === "left" || side === "right";
   const align = c?.align ?? (horizontal ? "center" : "start");
   const edge = align === "center" ? "" : horizontal ? (align === "start" ? "top" : "bottom") : align;
   const placement = side + (edge ? " " + edge : "");
+  const offset = c?.sideOffset ?? webProps.offset ?? 8;
+  const point = useContext(RootMenuTriggerStateContext)?.point;
+  const popover = useRef<HTMLElement>(null);
+  const callerRef = webProps.ref;
+  const mergedRef = useMemo(() => mergeRefs(popover, callerRef), [callerRef]);
+  const fitAnchor = fitContextMenuToViewport && side === "bottom" && !webProps.placement &&
+    !webProps.boundaryElement && !webProps.getTargetRect && webProps.shouldFlip !== false;
+  const getTargetRect = (target: Element) => {
+    if (!point || !popover.current) return;
+    const win = target.ownerDocument.defaultView;
+    if (!win) return;
+    const viewport = win.visualViewport;
+    const top = viewport?.offsetTop ?? 0;
+    // React Aria 在这一回调前恢复可测高度，offsetHeight 不受入场动画的缩放影响。
+    const y = fitContextMenuAnchorY(point.y, popover.current.offsetHeight, top,
+      top + (viewport?.height ?? win.innerHeight), webProps.containerPadding ?? 12, offset);
+    return new DOMRect(point.x, y, 0, 0);
+  };
   // 由 Menu 单独滚动；flex 收缩继续遵守 RAC 动态计算的 Popover 可用高度。
   const menu = <Menu.Menu aria-label={accessibilityLabel ?? "菜单"}
     style={{ ...font, minHeight: 0, maxHeight: contentMaxHeight, overflowY: "auto" }}>
     <MenuItems items={items} menubarOwner={menubarOwner} compact={compact} />
   </Menu.Menu>;
   return <Menu.Popover {...webProps} UNSTABLE_portalContainer={container ?? undefined}
+    ref={fitAnchor ? mergedRef : callerRef}
+    getTargetRect={fitAnchor ? getTargetRect : webProps.getTargetRect}
     data-ui-menubar-owner={menubarOwner}
     isNonModal={isNonModal ?? c?.herouiWebProps?.isNonModal}
     shouldFlip={c?.herouiWebProps?.shouldFlip ?? true}
     className={c?.className} placement={c?.herouiWebProps?.placement ?? placement as ComponentProps<typeof Menu.Popover>["placement"]}
-    offset={c?.sideOffset ?? c?.herouiWebProps?.offset ?? 8}
+    offset={offset}
     style={{ ...menuViewportStyle, ...(compact ? { minWidth: "min(200px, calc(100svw - 2rem))" } : {}), ...c?.herouiWebProps?.style }}>
     <HeroUIOverlayLayer>{onKeyDownCapture ? <div onKeyDownCapture={onKeyDownCapture}
       style={{ display: "flex", flexDirection: "column", minHeight: 0 }}>{menu}</div> : menu}</HeroUIOverlayLayer>

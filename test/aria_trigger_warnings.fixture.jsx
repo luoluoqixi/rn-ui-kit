@@ -78,6 +78,41 @@ test("ContextMenu 不截断文件树首个 mousedown，关闭右键菜单后同�
   expect(diagnostics.filter(message => /Cannot record touch|Touch Bank:/.test(message))).toEqual([]);
 });
 
+test.each([
+  [420, "168px", "420px"],
+  [600, "12px", "576px"],
+])("ContextMenu 内容高 %i 时保留横向位置并使用两侧高度", async (height, top, maxHeight) => {
+  const viewport = Object.assign(new win.EventTarget(), {
+    width: 800, height: 600, offsetTop: 0, offsetLeft: 0, pageTop: 0, pageLeft: 0, scale: 1,
+  });
+  const oldViewport = Object.getOwnPropertyDescriptor(win, "visualViewport");
+  const oldHeight = Object.getOwnPropertyDescriptor(win.HTMLElement.prototype, "offsetHeight");
+  Object.defineProperty(win, "visualViewport", { configurable: true, value: viewport });
+  Object.defineProperty(win.HTMLElement.prototype, "offsetHeight", {
+    configurable: true,
+    get() { return this.dataset.slot === "dropdown-popover" ? height : oldHeight?.get?.call(this) ?? 0; },
+  });
+  try {
+    await render(<ContextMenu trigger={<RNW.Pressable role="treeitem" testID="tall-menu" />}
+      items={[{ value: "open", label: "打开" }]} />);
+    const target = document.querySelector('[data-testid="tall-menu"]');
+    await act(() => target.dispatchEvent(new win.MouseEvent("contextmenu", {
+      bubbles: true, cancelable: true, button: 2, clientX: 100, clientY: 280,
+    })));
+    await settle();
+    const menu = document.querySelector('[data-slot="dropdown-popover"]');
+    expect(menu.style.left).toBe("100px");
+    expect(menu.style.top).toBe(top);
+    expect(menu.style.maxHeight).toBe(maxHeight);
+    expect(menu.querySelector('[role="menu"]').style.overflowY).toBe("auto");
+  } finally {
+    if (oldViewport) Object.defineProperty(win, "visualViewport", oldViewport);
+    else delete win.visualViewport;
+    if (oldHeight) Object.defineProperty(win.HTMLElement.prototype, "offsetHeight", oldHeight);
+    else delete win.HTMLElement.prototype.offsetHeight;
+  }
+});
+
 test("ContextMenu 保留含输入框的 RNW 列表行语义，右键仍能打开", async () => {
   await render(<ContextMenu trigger={<RNW.Pressable disabled testID="list-row"><textarea aria-label="描述" /></RNW.Pressable>}
     items={[{ value: "manage", label: "管理" }]} />);

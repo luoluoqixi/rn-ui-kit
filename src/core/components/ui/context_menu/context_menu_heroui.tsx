@@ -60,6 +60,6 @@ export function ContextMenuHeroUI(p: ContextMenuProps) {
     : <Pressable isDisabled={m.disabled}>{trigger}</Pressable>;
   return <ClearPressResponder><Menu {...p.herouiWebProps} trigger="contextMenu" isOpen={m.open} onOpenChange={m.setOpen}>
     {triggerNode}
-    <MenuSurface items={m.items} contentProps={p.contentProps} accessibilityLabel={p.accessibilityLabel} />
+    <MenuSurface items={m.items} contentProps={p.contentProps} accessibilityLabel={p.accessibilityLabel} fitContextMenuToViewport />
   </Menu></ClearPressResponder>;
 }

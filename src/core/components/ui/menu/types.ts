@@ -46,6 +46,8 @@ export type MenuSurfaceProps = {
   items: MenuEntry[];
   contentProps?: MenuContentProps;
   accessibilityLabel?: string;
+  /** Web 根右键菜单可以借用点击点另一侧的纵向空间。 */
+  fitContextMenuToViewport?: boolean;
   /** Menubar owns top-level focus and keeps sibling triggers interactive. */
   isNonModal?: boolean;
   /** Internal ownership marker for Menubar's non-modal outside dismissal. */
