@@ -11,7 +11,6 @@ import { Description } from "@heroui/react/description";
 import { NativeTriggerFace } from "../native_trigger";
 import { useOverlayPortalContainer } from "../utils/overlay/overlay_portal_scope";
 import { HeroUIOverlayLayer } from "../utils/overlay/heroui_layer.web";
-import { useMenuConfig } from "../context_menu/menu_provider";
 import { cn } from "../utils/cn";
 import { resolveRenderProp } from "../utils/render";
 import { getSelectTriggerFontSize, itemLabel, SelectedLabel } from "./shared";
@@ -21,7 +20,6 @@ import type { SelectHandle, SelectProps } from "./types";
 export const SelectHeroUI = forwardRef<SelectHandle, SelectProps>(function SelectHeroUI(p, ref) {
   const m = useHeroSelect(p, ref);
   const container = useOverlayPortalContainer();
-  const config = useMenuConfig();
   const c = p.contentProps;
   const native = p.nativeTrigger;
   const np = p.nativeTriggerProps;
@@ -51,7 +49,7 @@ export const SelectHeroUI = forwardRef<SelectHandle, SelectProps>(function Selec
       offset={c?.sideOffset ?? 8} style={{
         // Dialog / Sheet 的 portal 宿主没有宽度，不能用它的可用宽度收缩选项。
         width: "max-content", maxWidth: "calc(100svw - 2rem)",
-        maxHeight: config.webContentMaxHeight, ...c?.herouiWebProps?.style,
+        ...c?.herouiWebProps?.style,
       }}>
       <HeroUIOverlayLayer><ListBox aria-label={p.accessibilityLabel ?? "选项"}>
         {m.groups.map(group => <ListBox.Section key={group.key} aria-label={typeof group.label === "string" ? group.label : "选项"}>

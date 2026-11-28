@@ -1,6 +1,5 @@
 import { useContext, useEffect, useId, useLayoutEffect, useRef, type KeyboardEvent } from "react";
 import { Dropdown as Menu } from "@heroui/react/dropdown";
-import { Pressable } from "react-aria-components/Pressable";
 import { RootMenuTriggerStateContext } from "react-aria-components/Menu";
 import { useLocale } from "react-aria-components/I18nProvider";
 import { Button } from "../button";
@@ -26,6 +25,7 @@ function TopMenu({ item, p, m, navigation: nav }: {
   const state = useContext(RootMenuTriggerStateContext);
   const open = m.value === item.value;
   const disabled = !m.enabled.includes(item);
+  const activePaint = open && (item.triggerProps?.variant == null || item.triggerProps.variant === "ghost");
   const platform = item.triggerProps?.herouiWebProps;
   const closeOnPress = useRef(false);
   useLayoutEffect(() => {
@@ -68,12 +68,13 @@ function TopMenu({ item, p, m, navigation: nav }: {
         nav.refs.get(item.value)?.focus({ preventScroll: true });
         nav.openers.get(item.value)?.();
       }}>
-      <Pressable isDisabled={disabled}><Button {...item.triggerProps} native={false} nativeHaptics={false}
+      <Button {...item.triggerProps} native={false} nativeHaptics={false}
         size={item.triggerProps?.size ?? p.size ?? "sm"} variant={item.triggerProps?.variant ?? "ghost"}
-        className={cn(item.triggerProps?.variant == null && open && "bg-segment", item.triggerProps?.className)}
-        textClassName={cn(item.triggerProps?.variant == null && open && "text-segment-foreground", item.triggerProps?.textClassName)}
-        // RAC 在菜单展开时持续设置 pressed，内联背景避免被 HeroUI 的 pressed/hover 背景覆盖。
-        style={state => [item.triggerProps?.variant == null && open ? { backgroundColor: "var(--segment)" } : undefined,
+        className={cn(activePaint && "bg-default", item.triggerProps?.className)}
+        textClassName={cn(activePaint && "text-default-foreground", item.triggerProps?.textClassName)}
+        // segment 亮色主题为纯白；default 与 ghost 的 hover/pressed 一致，白色标题栏也可见。
+        // RAC 持续设置 pressed，内联背景保留展开态，显式调用者背景仍优先。
+        style={state => [activePaint ? { backgroundColor: "var(--default)" } : undefined,
           typeof item.triggerProps?.style === "function" ? item.triggerProps.style(state) : item.triggerProps?.style]}
         isDisabled={disabled} role="menuitem" tabIndex={disabled || m.tabStop !== item.value ? -1 : 0} herouiWebProps={{ ...platform,
           render: (dom, state) => {
@@ -94,7 +95,7 @@ function TopMenu({ item, p, m, navigation: nav }: {
           },
         }}>
         {resolveRenderProp(item.title, { value: item.value, open, disabled })}
-      </Button></Pressable>
+      </Button>
     </div>
     <MenuSurface items={m.entries(item)} contentProps={{ align: "start", ...p.contentProps, ...item.contentProps }}
       accessibilityLabel={typeof item.title === "string" ? item.title : item.value} isNonModal menubarOwner={nav.owner} onKeyDownCapture={menuKey} />

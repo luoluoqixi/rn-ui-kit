@@ -126,7 +126,7 @@ export const NativeTriggerFace = React.forwardRef<View, NativeTriggerFaceProps>(
     const theme = useUiTheme();
     if (content != null) {
       return (
-        <View ref={forwardedRef} pointerEvents="none" style={[styles.customContent, { opacity }]}>
+        <View ref={forwardedRef} style={[styles.customContent, { opacity }, { pointerEvents: "none" }]}>
           {content}
         </View>
       );
@@ -148,8 +148,7 @@ export const NativeTriggerFace = React.forwardRef<View, NativeTriggerFaceProps>(
     return (
       <View
         ref={forwardedRef}
-        pointerEvents="none"
-        style={{ alignSelf: "center", flexGrow: 0, flexShrink: 0, opacity, width: "auto" }}
+        style={{ alignSelf: "center", flexGrow: 0, flexShrink: 0, opacity, width: "auto", pointerEvents: "none" }}
       >
         <View style={[styles.defaultTrigger, nativeTriggerSizeStyles[size], containerStyle]}>
           {renderTriggerLabel(
@@ -229,6 +228,7 @@ export const NativeTrigger = React.forwardRef<View, NativeTriggerProps>(
       <Pressable
         ref={forwardedRef}
         {...(resolvedPressableProps as any)}
+        accessibilityRole={(pressableProps as any).accessibilityRole ?? "button"}
         className={cn(Platform.OS === "web" && "cursor-default", className)}
         disabled={disabled}
         onHoverIn={(event) => {

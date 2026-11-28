@@ -703,8 +703,7 @@ const SplitLayoutInner = forwardRef<SplitLayoutHandle, SplitLayoutProps>(
               <View
                 key={pane.key}
                 {...getWebClassNameProps(pane.className)}
-                pointerEvents={visible[index] ? undefined : "none"}
-                style={[styles.pane, paneStyle, pane.style] as StyleProp<ViewStyle>}
+                style={[[styles.pane, paneStyle, pane.style] as StyleProp<ViewStyle>, { pointerEvents: visible[index] ? undefined : "none" }]}
               >
                 {pane.children}
               </View>
@@ -751,12 +750,10 @@ const SplitLayoutInner = forwardRef<SplitLayoutHandle, SplitLayoutProps>(
             const sashView = (
               <View
                 key={sashKey}
-                pointerEvents={canDragSash ? undefined : "none"}
                 style={[
                   styles.sash,
                   canDragSash && (vertical ? styles.sashHorizontal : styles.sashVertical),
-                  sashStyle,
-                ]}
+                  sashStyle, { pointerEvents: canDragSash ? undefined : "none" }]}
                 {...(canDragSash && IS_WEB
                   ? ({
                       onPointerDown: startWebSashDrag(index),
@@ -780,7 +777,6 @@ const SplitLayoutInner = forwardRef<SplitLayoutHandle, SplitLayoutProps>(
                   : undefined)}
               >
                 <View
-                  pointerEvents="none"
                   style={[
                     styles.sashLine,
                     vertical ? styles.sashLineHorizontal : styles.sashLineVertical,
@@ -801,20 +797,17 @@ const SplitLayoutInner = forwardRef<SplitLayoutHandle, SplitLayoutProps>(
                           }),
                     vertical && sashLineActive && styles.sashLineHorizontalActive,
                     !vertical && sashLineActive && styles.sashLineVerticalActive,
-                    sashLinePositionStyle,
-                  ]}
+                    sashLinePositionStyle, { pointerEvents: "none" }]}
                 />
                 {showMobileHandle ? (
                   <View
-                    pointerEvents="none"
                     style={[
                       styles.mobileSashHandle,
                       {
                         backgroundColor: sashActive ? sashActiveColor : separatorColor,
                         opacity: sashActive ? 0.72 : 0.48,
                       },
-                      mobileHandleStyle,
-                    ]}
+                      mobileHandleStyle, { pointerEvents: "none" }]}
                   />
                 ) : null}
               </View>

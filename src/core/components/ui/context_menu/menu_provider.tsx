@@ -10,6 +10,8 @@ export type NativeMenuRequest = {
   isCurrent?(): boolean;
 };
 export type MenuConfig = {
+  /** Web 应用菜单密度；不改变系统菜单和 Native 触控尺寸。 */
+  webSize?: "sm" | "md";
   /** Web 菜单及子菜单的高度上限；不提供时保留组件默认高度。 */
   webContentMaxHeight?: string;
   /** 默认 ContextMenu renderer；接入 menuAdapter 后也用于 Web Dropdown 的默认选择。 */

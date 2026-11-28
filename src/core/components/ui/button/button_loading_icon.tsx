@@ -9,5 +9,5 @@ export function ButtonLoadingIcon({ children }: { children: ReactNode }) {
     rotation.value = withRepeat(withTiming(360, { duration: 1000, easing: Easing.linear }), -1, false);
     return () => { cancelAnimation(rotation); rotation.value = 0; };
   }, [rotation]);
-  return <Animated.View pointerEvents="none" style={style}>{children}</Animated.View>;
+  return <Animated.View style={[style, { pointerEvents: "none" }]}>{children}</Animated.View>;
 }

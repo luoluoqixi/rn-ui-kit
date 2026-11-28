@@ -294,7 +294,6 @@ export function ScrollTrack({
       };
   const thumb = (
     <Animated.View
-      pointerEvents="none"
       style={[
         styles.thumb,
         {
@@ -307,16 +306,14 @@ export function ScrollTrack({
           shadowOffset: shadow.offset,
           shadowOpacity: dragging ? Math.min(shadow.opacity * 1.4, 1) : shadow.opacity,
           shadowRadius: dragging ? shadow.radius * 1.4 : shadow.radius,
-        },
-      ]}
+        }, { pointerEvents: "none" }]}
     />
   );
 
   return (
-    <View pointerEvents="box-none" style={[styles.container, { zIndex }]}>
+    <View style={[styles.container, { zIndex }, { pointerEvents: "box-none" }]}>
       {trackVisible ? (
         <Animated.View
-          pointerEvents="none"
           style={[
             styles.track,
             touchAreaLayout,
@@ -325,16 +322,14 @@ export function ScrollTrack({
               backgroundColor: trackFillColor,
               borderRadius: trackBorderRadius,
               opacity: trackOpacityValue,
-            },
-          ]}
+            }, { pointerEvents: "none" }]}
         />
       ) : null}
       {disableGestures ? (
         <View
           onPointerEnter={web ? handlePointerEnter : undefined}
           onPointerLeave={web ? handlePointerLeave : undefined}
-          pointerEvents={web ? "auto" : "none"}
-          style={[styles.touchArea, touchAreaLayout]}
+          style={[styles.touchArea, touchAreaLayout, { pointerEvents: web ? "auto" : "none" }]}
         >
           {thumb}
         </View>

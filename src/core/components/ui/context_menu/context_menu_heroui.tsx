@@ -1,11 +1,37 @@
-import { cloneElement, type JSX, type ReactElement } from "react";
+import { cloneElement, useContext, useRef, type HTMLAttributes, type JSX, type ReactElement, type Ref } from "react";
 import { Dropdown as Menu } from "@heroui/react/dropdown";
+import { RootMenuTriggerStateContext } from "react-aria-components/Menu";
+import { useContextMenu } from "react-aria/useContextMenu";
+import { usePress } from "react-aria/usePress";
+import { mergeProps } from "react-aria/mergeProps";
+import { mergeRefs } from "react-aria/mergeRefs";
 import { Pressable } from "react-aria-components/Pressable";
 import { ClearPressResponder } from "react-aria/private/interactions/PressResponder";
 import { Image, ScrollView, StyleSheet, Text, View, type PressableProps, type PressableStateCallbackType } from "react-native";
+import { Button } from "../button";
 import { MenuSurface } from "../menu/menu_heroui";
 import { useContextMenuModel } from "./context_menu_heroui_shared";
 import type { ContextMenuProps } from "./types";
+
+/** RNW 交互子项自己管理左键，菜单仅绑定右键/长按，不能拦截 mousedown。 */
+function ContextMenuChild({ child, disabled }: { child: ReactElement; disabled: boolean }) {
+  const element = child as ReactElement<HTMLAttributes<HTMLElement> & { ref?: Ref<HTMLElement> }>;
+  const ref = useRef<HTMLElement>(null);
+  const state = useContext(RootMenuTriggerStateContext);
+  // 注册真实触发器及焦点恢复 ref；左键事件仍由子项的 RNW Pressable 处理。
+  const { pressProps } = usePress({ ref, isDisabled: disabled });
+  const { contextMenuProps } = useContextMenu({
+    onContextMenu: disabled ? undefined : event => {
+      const rect = event.target.getBoundingClientRect();
+      state?.setPoint({ x: rect.x + event.x, y: rect.y + event.y });
+      state?.open();
+    },
+  });
+  return cloneElement(element, {
+    ...mergeProps({ id: pressProps.id }, contextMenuProps, element.props),
+    ref: mergeRefs(element.props.ref, ref),
+  });
+}
 
 export function ContextMenuHeroUI(p: ContextMenuProps) {
   const m = useContextMenuModel(p);
@@ -27,10 +53,12 @@ export function ContextMenuHeroUI(p: ContextMenuProps) {
   const interactive = asChild ?? ![View, Text, Image, ScrollView].some(type => element.type === type);
   const trigger = interactive ? cloneElement(element, props) as JSX.Element
     : <div role="button" aria-disabled={m.disabled || undefined}>{cloneElement(element, props)}</div>;
-  // MenuTrigger merges ancestor PressResponder handlers and refs. Isolate each
-  // root so nested regions open only their own menu and restore their own focus.
+  // 隔离嵌套菜单的触发器；自定义 RNW 子项只接入上下文菜单事件。
+  const triggerNode = element.type === Button ? trigger
+    : asChild ? <ContextMenuChild child={trigger} disabled={m.disabled} />
+    : <Pressable isDisabled={m.disabled}>{trigger}</Pressable>;
   return <ClearPressResponder><Menu {...p.herouiWebProps} trigger="contextMenu" isOpen={m.open} onOpenChange={m.setOpen}>
-    <Pressable isDisabled={m.disabled}>{trigger}</Pressable>
+    {triggerNode}
     <MenuSurface items={m.items} contentProps={p.contentProps} accessibilityLabel={p.accessibilityLabel} />
   </Menu></ClearPressResponder>;
 }

@@ -20,8 +20,8 @@ export function DialogHeroUI(p: DialogAdapterProps) {
   const C = p.isAlert ? AlertDialog : Modal;
   const dialog = (
         <ModalContentScope><HeroUIOverlayLayer><C.Dialog {...p.contentProps?.herouiWebProps} aria-label={p.accessibilityLabel ?? (m.title == null ? "对话框" : undefined)}
-          className={cn(p.contentClassName, p.contentProps?.className)}>
-            {(p.showCloseButton ?? !p.isAlert) && <C.CloseTrigger aria-label="关闭" />}
+          className={cn("isolate", p.contentClassName, p.contentProps?.className)}>
+            {(p.showCloseButton ?? !p.isAlert) && <C.CloseTrigger aria-label="关闭" style={{ zIndex: 10 }} />}
             {(m.title != null || m.description != null) && <C.Header className={p.headerClassName}>
               {m.title != null && <C.Heading className={cn(p.titleProps?.className, p.titleClassName)} style={titleStyle}>{m.title}</C.Heading>}
               {m.description != null && <AriaText slot="description" className={cn("text-muted text-sm", p.descriptionClassName)} style={descriptionStyle}>{m.description}</AriaText>}

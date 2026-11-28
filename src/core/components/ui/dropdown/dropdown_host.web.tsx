@@ -1,4 +1,4 @@
-import { cloneElement, useEffect, useRef } from "react";
+import { cloneElement, isValidElement, useEffect, useRef } from "react";
 import { dropdownTrigger } from "./dropdown_heroui_shared";
 import { elementMenuRect, useHostMenu } from "../menu/use_host_menu.web";
 import type { DropdownProps } from "./types";
@@ -15,6 +15,25 @@ export function DropdownHost(p: DropdownProps) {
     p.__menuRef.current = { presentMenu: () => model.present() };
     return () => { if (p.__menuRef) p.__menuRef.current = null; };
   }, [p.__menuRef, model.present]);
+  const triggerProps = {
+    ...(p.triggerProps ?? {}),
+    accessibilityRole: p.triggerProps?.accessibilityRole ?? "button",
+    tabIndex: p.triggerProps?.tabIndex ?? 0,
+    onPress: (event: any) => {
+      p.triggerProps?.onPress?.(event);
+      if (!event?.defaultPrevented && !disabled) model.present({ rect: measure() }, "pointer");
+    },
+  };
+  const trigger = dropdownTrigger({ ...p, triggerProps },
+    { native: true, open: model.open }, disabled);
+  const triggerElement = isValidElement<{ tabIndex?: number }>(trigger)
+    ? cloneElement(trigger, {
+        role: "button",
+        tabIndex: trigger.props.tabIndex ?? 0,
+        "aria-haspopup": "menu",
+        "aria-expanded": model.open,
+      } as any)
+    : trigger;
   return <div ref={ref} style={{ display: "contents" }}
     onClickCapture={event => {
       if (disabled || event.defaultPrevented) return;
@@ -34,7 +53,6 @@ export function DropdownHost(p: DropdownProps) {
       event.stopPropagation();
       model.present({ rect: measure() }, "keyboard");
     }}>
-    {cloneElement(dropdownTrigger({ ...p, triggerProps: { accessibilityRole: "button", tabIndex: 0, ...p.triggerProps } },
-      { native: true, open: model.open }, disabled), { "aria-haspopup": "menu", "aria-expanded": model.open })}
+    {triggerElement}
   </div>;
 }

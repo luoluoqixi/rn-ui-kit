@@ -168,5 +168,5 @@ export function resolveDropdownTrigger(
 }
 
 export function DropdownDisabledTrigger({ children }: { children?: React.ReactNode }) {
-  return <View pointerEvents="none">{children}</View>;
+  return <View style={{ pointerEvents: "none" }}>{children}</View>;
 }

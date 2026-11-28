@@ -396,6 +396,19 @@ test("Shared menu uses HeroUI dot indicators and hides unselected custom indicat
   expect(byText("自定义图标").querySelector('[data-slot="menu-item-indicator"] > span').style.visibility).toBe("hidden");
 });
 
+test("应用样式 Dropdown 保留 RNW nativeTrigger 的鼠标和键盘打开行为", async () => {
+  await render(<Dropdown native={false} nativeTrigger triggerLabel="排序"
+    nativeTriggerProps={{ accessibilityLabel: "文件排序" }}
+    items={[{ value: "name", label: "按名称" }]} />);
+  const trigger = document.querySelector('[aria-label="文件排序"]');
+  await click(trigger);
+  expect(byRole("menu")?.textContent).toContain("按名称");
+  await key(byRole("menu"), "Escape");
+  expect(byRole("menu")).toBeNull();
+  await key(trigger, "ArrowDown");
+  expect(byRole("menu")?.textContent).toContain("按名称");
+});
+
 test("Dropdown right indicators preserve selection and caller item styles", async () => {
   function Example() {
     const [selected, setSelected] = React.useState(false);
@@ -443,7 +456,7 @@ test("Shared menu keeps one scroll owner within React Aria's viewport bound", as
 });
 
 test("Menubar open trigger retains its active paint and caller style", async () => {
-  document.body.style.setProperty("--segment", "rgb(110, 120, 130)");
+  document.body.style.setProperty("--default", "rgb(110, 120, 130)");
   await render(<Menubar items={[{ value: "file", title: "活动菜单", triggerProps: { style: { paddingLeft: 6 } },
     items: [{ value: "new", label: "活动操作" }] }]} />);
   const trigger = byText("活动菜单");
@@ -457,4 +470,64 @@ test("Menubar open trigger retains its active paint and caller style", async () 
     triggerProps: { style: { backgroundColor: "rgb(10, 20, 30)" } },
     items: [{ value: "new", label: "自定义活动操作" }] }]} />);
   expect(getComputedStyle(byText("自定义活动菜单")).backgroundColor).toBe("rgba(10, 20, 30, 1.00)");
+});
+
+const { MenuProvider } = await import("../src/core/components/ui/context_menu/menu_provider");
+
+test("Web 菜单全局小号覆盖 Dropdown、ContextMenu 与 Menubar 子菜单并允许局部恢复", async () => {
+  const items = [{ value: "one", label: "紧凑操作", shortcut: "Ctrl+O", subtitle: "补充说明", subMenu: [{ value: "child", label: "紧凑子项" }] }];
+  for (const content of [
+    <Dropdown native={false} defaultOpen trigger="紧凑下拉" items={items} />,
+    <ContextMenu defaultOpen trigger={<Button>紧凑右键</Button>} items={items} />,
+    <Menubar defaultValue="file" items={[{ value: "file", title: "紧凑菜单栏", items }]} />,
+  ]) {
+    await render(<MenuProvider value={{ webSize: "sm" }}>{content}</MenuProvider>);
+    const row = byText("紧凑操作");
+    expect(row.style.minHeight).toBe("30px");
+    expect(row.querySelector('[data-slot="label"]').style.fontSize).toBe("13px");
+    await act(() => row.focus()); await key(row, "ArrowRight");
+    expect(byText("紧凑子项").style.minHeight).toBe("30px");
+  }
+  await render(<MenuProvider value={{ webSize: "sm" }}><Menubar defaultValue="file"
+    contentProps={{ webSize: "md" }} items={[{ value: "file", title: "常规菜单", items }]} /></MenuProvider>);
+  expect(byText("紧凑操作").style.minHeight).toBe("");
+});
+
+test("Menubar 显式 ghost 仍显示展开背景且关闭后恢复透明", async () => {
+  document.body.style.setProperty("--default", "rgb(110, 120, 130)");
+  await render(<Menubar items={[{ value: "file", title: "Ghost 菜单", triggerProps: { variant: "ghost" },
+    items: [{ value: "new", label: "Ghost 操作" }] }]} />);
+  const trigger = byText("Ghost 菜单"); await click(trigger);
+  expect(getComputedStyle(trigger).backgroundColor).toBe("rgb(110, 120, 130)");
+  await key(document.activeElement, "Escape"); expect(trigger.style.backgroundColor).toBe("");
+});
+
+test("小号菜单保留选择标记与子菜单箭头空间，调用者样式仍可覆盖行高度", async () => {
+  await render(<MenuProvider value={{ webSize: "sm" }}><Menubar defaultValue="file"
+    items={[{ value: "file", title: "小号标记", items: [
+      { value: "selected", label: "左侧选择", selected: true },
+      { value: "submenu", label: "右侧箭头", subMenu: [{ value: "child", label: "子项" }] },
+      { value: "custom", label: "自定义高度", herouiWebProps: { style: { minHeight: 42 } } },
+    ] }]} /></MenuProvider>);
+  expect(byText("左侧选择").style.paddingInlineStart).toBe("26px");
+  expect(byText("右侧箭头").style.paddingInlineEnd).toBe("26px");
+  expect(byText("自定义高度").style.minHeight).toBe("42px");
+});
+
+test("Toast 长路径标题及描述允许在内容宽度内断行并保留关闭动作", async () => {
+  await render(<toastAdapter.BasicToaster closeButton />);
+  const path = "C:/workspace/" + "连续路径withoutSpaces".repeat(40) + ".md";
+  await act(() => toastAdapter.showBasicToast(path, "error", { description: path, duration: Infinity }));
+  await settle();
+  const title = document.querySelector('[data-slot="toast-title"]');
+  const description = document.querySelector('[data-slot="toast-description"]');
+  for (const node of [title, description]) {
+    expect(node.textContent).toBe(path);
+    expect(getComputedStyle(node).overflowWrap).toBe("anywhere");
+    expect(getComputedStyle(node).maxWidth).toBe("100%");
+  }
+  await click(document.querySelector('[aria-label="关闭通知"]'));
+  // ToastQueue 保留退出动画生命周期，等待真实移除后再验证关闭动作。
+  await act(() => new Promise(resolve => setTimeout(resolve, 400)));
+  expect(document.querySelector('[data-slot="toast"]') === null).toBe(true);
 });

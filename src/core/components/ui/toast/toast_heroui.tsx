@@ -13,6 +13,9 @@ import { configureBasicToastRuntime, getBasicToastRuntimeConfig, getToastMessage
 import { toastBridge, toastDuration, toastVariant, type ToastCloseReason, type ToastRecord } from "./toast_bridge";
 import type { TitleToast, ToastShowOptions, ToastNativeToasterProps } from "./types";
 
+// 连续路径没有天然断词点；限制 flex 子项宽度并允许任意断行，保留完整消息。
+const toastTextStyle: CSSProperties = { minWidth: 0, maxWidth: "100%", overflowWrap: "anywhere" };
+
 type Placement = NonNullable<ToastNativeToasterProps["herouiWebProps"]>["placement"] & string;
 const placements: Placement[] = ["top", "top start", "top end", "bottom", "bottom start", "bottom end"];
 function legacyPlacement(position?: string): Placement | undefined {
@@ -132,9 +135,9 @@ export function BasicToaster(p: ToastNativeToasterProps) {
           {custom != null ? <Toast.Content style={font}><Toast.Title className="sr-only">{typeof title === "string" ? title : "通知"}</Toast.Title><View {...viewProps} style={[{ width: "100%" }, viewProps?.style]}>{custom}</View></Toast.Content>
             : <>
               {(kind !== "default" || icon != null) && <Toast.Indicator variant={toastVariant(kind)} className={classes.icon}>{icon ?? (kind === "loading" ? <Spinner size="sm" /> : undefined)}</Toast.Indicator>}
-              <Toast.Content style={font} className={classes.content}>
-                <Toast.Title className={classes.title}>{title}</Toast.Title>
-                {description != null && <Toast.Description className={cn(defaults?.descriptionClassName, classes.description, legacy?.descriptionClassName)}>{description}</Toast.Description>}
+              <Toast.Content style={{ ...font, minWidth: 0 }} className={classes.content}>
+                <Toast.Title style={toastTextStyle} className={classes.title}>{title}</Toast.Title>
+                {description != null && <Toast.Description style={toastTextStyle} className={cn(defaults?.descriptionClassName, classes.description, legacy?.descriptionClassName)}>{description}</Toast.Description>}
               </Toast.Content>
               {renderAction(action, false)}{renderAction(cancel, true)}
             </>}

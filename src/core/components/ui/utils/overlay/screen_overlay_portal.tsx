@@ -175,7 +175,7 @@ function OverlayToastLayer({
   ];
 
   return (
-    <View pointerEvents="box-none" style={layerStyle}>
+    <View style={layerStyle}>
       <Toaster viewportName={hostName} />
     </View>
   );
@@ -200,8 +200,7 @@ function OverlayTeleportLayer({
       <View
         ref={handleHostRef}
         collapsable={false}
-        pointerEvents="box-none"
-        style={styles.teleportHost}
+        style={[styles.teleportHost, { pointerEvents: "box-none" }]}
       >
         <TeleportPortalHost name={hostName} style={styles.teleportHostFill} />
       </View>
@@ -256,7 +255,6 @@ export function ScreenOverlayPortalHost({
   return (
     <View
       ref={handleHostStackRef}
-      pointerEvents="box-none"
       style={styles.hostStack}
       onLayout={handleHostStackLayout}
     >
@@ -303,6 +301,7 @@ const styles = StyleSheet.create({
   hostStack: {
     bottom: 0,
     left: 0,
+    // RNW 需要通过 StyleSheet 编译 box-none，内联 CSS 不支持这个值。
     pointerEvents: "box-none",
     position: "absolute",
     right: 0,

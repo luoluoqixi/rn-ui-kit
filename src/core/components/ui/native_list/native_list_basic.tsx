@@ -126,7 +126,6 @@ function BasicRowDivider() {
   if (!showDivider || dividerWidth <= 0 || dividerPlacement === "none") return null;
   return (
     <View
-      pointerEvents="none"
       style={[
         styles.rowDivider,
         {
@@ -138,8 +137,7 @@ function BasicRowDivider() {
           left: dividerPaddingLeft,
           right: dividerPaddingRight,
           ...(dividerPlacement === "top" ? { top: 0 } : { bottom: 0 }),
-        },
-      ]}
+        }, { pointerEvents: "none" }]}
     />
   );
 }
@@ -354,7 +352,7 @@ export function NativeListRow({
         },
       ]}
     >
-      <View pointerEvents={edit.editMode ? "none" : "auto"} style={styles.rowContent}>
+      <View style={[styles.rowContent, { pointerEvents: edit.editMode ? "none" : "auto" }]}>
         {edit.editMode && edit.selectionEnabled
           ? edit.editingSelected
             ? (editIcons.editModeSelectedIcon ?? <CheckCircle2 color={theme.accent} size={20} />)
@@ -402,7 +400,7 @@ export function NativeListRow({
     return (
       <View collapsable={false} style={styles.contextMenuRow}>
         {row}
-        <View pointerEvents="none" style={styles.contextMenuAnchor}>
+        <View style={[styles.contextMenuAnchor, { pointerEvents: "none" }]}>
           <ContextMenu
             {...resolvedContextMenuProps}
             {...(Platform.OS === "android" ? { anchorAlignment: "center" } : {})}
@@ -897,7 +895,7 @@ export function NativeListCustomItem({
         },
       ]}
     >
-      <View pointerEvents={edit.editMode ? "none" : "auto"} style={styles.customRowContent}>
+      <View style={[styles.customRowContent, { pointerEvents: edit.editMode ? "none" : "auto" }]}>
         {edit.editMode && edit.selectionEnabled
           ? edit.editingSelected
             ? (editIcons.editModeSelectedIcon ?? <CheckCircle2 color={theme.accent} size={20} />)
@@ -913,7 +911,7 @@ export function NativeListCustomItem({
     return (
       <View collapsable={false} style={styles.contextMenuRow}>
         {row}
-        <View pointerEvents="none" style={styles.contextMenuAnchor}>
+        <View style={[styles.contextMenuAnchor, { pointerEvents: "none" }]}>
           <ContextMenu
             {...resolvedContextMenuProps}
             {...(Platform.OS === "android" ? { anchorAlignment: "center" } : {})}

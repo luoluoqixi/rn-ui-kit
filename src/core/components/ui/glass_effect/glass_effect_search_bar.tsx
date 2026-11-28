@@ -167,8 +167,7 @@ export const GlassEffectSearchBar = forwardRef<
       keyboardAvoidance={keyboardAvoidance}
       keyboardHiddenConfirmation={keyboardHiddenConfirmation}
       onKeyboardHidden={() => setFocusState(false)}
-      pointerEvents="box-none"
-      style={[styles.row, style]}
+      style={[styles.row, style, { pointerEvents: "box-none" }]}
     >
       <GlassEffect
         {...glassProps}

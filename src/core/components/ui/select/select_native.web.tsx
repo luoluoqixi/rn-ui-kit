@@ -211,7 +211,6 @@ const NativeSelectTrigger = React.forwardRef<
         }
         labelProps={props.nativeTriggerLabelProps as any}
         size={props.triggerSize ?? props.nativeTriggerProps?.size ?? "default"}
-        pointerEvents="none"
         className={cn(
           hoverBackground &&
             "rounded-md hover:bg-accent-soft group-hover:bg-accent-soft group-active:bg-accent-soft hover:text-accent-soft-foreground group-hover:text-accent-soft-foreground group-active:text-accent-soft-foreground disabled:hover:bg-transparent disabled:group-hover:bg-transparent disabled:group-active:bg-transparent disabled:hover:text-foreground disabled:group-hover:text-foreground disabled:group-active:text-foreground",
@@ -231,6 +230,7 @@ const NativeSelectTrigger = React.forwardRef<
             ? props.nativeTriggerProps.style(state)
             : props.nativeTriggerProps?.style,
           props.style as any,
+          { pointerEvents: "none" },
         ]}
       />
       {React.cloneElement(nativeSelect, {

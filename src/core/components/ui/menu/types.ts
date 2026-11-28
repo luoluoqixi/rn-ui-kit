@@ -29,6 +29,8 @@ export type MenuEntry = {
 };
 
 export type MenuContentProps = {
+  /** Web 应用菜单尺寸；优先于 MenuProvider.webSize，Native 保留触控尺寸。 */
+  webSize?: "sm" | "md";
   className?: string;
   side?: "top" | "bottom" | "left" | "right";
   /** Cross-axis alignment. Vertical menus default to Native center / Web start. */

@@ -1,0 +1,97 @@
+import { afterEach, expect, mock, test } from "bun:test";
+import { Window } from "happy-dom";
+
+const win = new Window({ url: "http://localhost/" });
+for (const key of ["window", "document", "navigator", "HTMLElement", "HTMLButtonElement", "HTMLAnchorElement", "HTMLInputElement", "HTMLTextAreaElement", "SVGElement", "Element", "Node", "NodeFilter", "HTMLLabelElement", "Event", "CustomEvent", "FocusEvent", "Document", "HTMLFormElement", "HTMLSelectElement", "DOMRect", "Range", "InputEvent", "MouseEvent", "KeyboardEvent", "PointerEvent", "ShadowRoot", "MutationObserver", "ResizeObserver", "CSSRuleList", "CSS"])
+  globalThis[key] = key === "window" ? win : win[key];
+globalThis.getComputedStyle = win.getComputedStyle.bind(win);
+globalThis.IS_REACT_ACT_ENVIRONMENT = true;
+globalThis.requestAnimationFrame = fn => setTimeout(fn, 0);
+globalThis.cancelAnimationFrame = clearTimeout;
+const React = await import("react");
+const { act } = React;
+const RNW = await import("react-native-web");
+mock.module("react-native", () => RNW);
+mock.module("uniwind", () => ({ withUniwind: component => component, useCSSVariable: () => "#123456", ScopedVariables: ({ children }) => children, Uniwind: { updateCSSVariables() {}, setTheme() {} }, useUniwind: () => ({ theme: "light" }) }));
+mock.module("../src/core/components/ui/utils/haptics", () => ({ useResolvedNativeHaptics: () => false, triggerNativeHaptics() {} }));
+mock.module("../src/core/components/ui/button/button_loading_icon", () => ({ ButtonLoadingIcon: ({ children }) => children }));
+const svg = {};
+for (const name of ["Svg", "Path", "Circle", "G", "Defs", "LinearGradient", "Stop", "Rect", "Line", "Polyline", "Polygon", "Ellipse", "ClipPath", "Mask", "Text", "TSpan", "Use", "Symbol", "Pattern", "Image", "RadialGradient"])
+  svg[name] = React.forwardRef(({ children, ...props }, ref) => React.createElement(name === "Svg" ? "svg" : name.toLowerCase(), { ...props, ref }, children));
+mock.module("react-native-svg", () => ({ default: svg.Svg, ...svg }));
+const scope = await import("../src/core/components/ui/utils/overlay/overlay_portal_scope.web");
+mock.module("../src/core/components/ui/utils/overlay/overlay_portal_scope", () => scope);
+const { TooltipHeroUI: Tooltip } = await import("../src/core/components/ui/tooltip/tooltip_heroui");
+const { MenubarHeroUI: Menubar } = await import("../src/core/components/ui/menubar/menubar_heroui");
+const { Button } = await import("../src/core/components/ui/button");
+const { DropdownHeroUI: Dropdown } = await import("../src/core/components/ui/dropdown/dropdown_heroui");
+const { ContextMenuHeroUI: ContextMenu } = await import("../src/core/components/ui/context_menu/context_menu_heroui");
+const { createRoot } = await import("react-dom/client");
+const diagnostics = [];
+for (const method of ["warn", "error"]) {
+  const original = console[method].bind(console);
+  console[method] = (...args) => { diagnostics.push(args.map(String).join(" ")); original(...args); };
+}
+const warnings = () => diagnostics.filter(message => /<(?:Pressable|Focusable)>|stopPropagation is now/.test(message));
+let root;
+async function settle() { await act(async () => new Promise(resolve => setTimeout(resolve, 40))); }
+async function render(content) {
+  const mount = document.createElement("div"); document.body.append(mount); root = createRoot(mount);
+  await act(() => root.render(content)); await settle();
+}
+async function key(node, value) {
+  for (const type of ["keydown", "keyup"]) await act(() => node.dispatchEvent(new win.KeyboardEvent(type, { key: value, bubbles: true, cancelable: true })));
+  await settle();
+}
+afterEach(async () => { await act(() => root?.unmount()); root = undefined; await settle(); document.body.replaceChildren(); diagnostics.length = 0; });
+
+test("Tooltip 普通布局容器不引入交互角色警告或额外 Tab 站点", async () => {
+  await render(<Tooltip content="完整路径"><RNW.View testID="path"><RNW.Text>文件名.md</RNW.Text></RNW.View></Tooltip>);
+  expect(warnings()).toEqual([]);
+  expect(document.querySelector('[data-testid="path"]').getAttribute("role")).toBeNull();
+  expect(document.querySelector('[data-testid="path"]').tabIndex).toBe(-1);
+});
+
+test("Tooltip presentation 容器保留布局语义", async () => {
+  await render(<Tooltip content="完整路径"><RNW.View role="presentation" tabIndex={-1} testID="path"><RNW.Text>文件名.md</RNW.Text></RNW.View></Tooltip>);
+  expect(warnings()).toEqual([]);
+  expect(document.querySelector('[data-testid="path"]').getAttribute("role")).toBe("presentation");
+});
+
+test("Tooltip 禁用按钮不产生 focusable 警告", async () => {
+  await render(<Tooltip content="刷新"><Button disabled>刷新</Button></Tooltip>);
+  expect(warnings()).toEqual([]);
+  expect(document.querySelector("button").disabled).toBe(true);
+});
+
+test("Menubar 通过消费者 render 转发 DOM 后空格正常展开且没有事件警告", async () => {
+  await render(<Menubar items={[{ value: "file", title: "文件", triggerProps: { herouiWebProps: { render: props => <button {...props} data-app-menu-trigger="file" /> } }, items: [{ value: "new", label: "新建" }] }]} />);
+  const trigger = document.querySelector('[data-app-menu-trigger="file"]');
+  await act(() => trigger.focus()); await key(trigger, " " );
+  expect(document.querySelector('[role="menu"]')).toBeTruthy();
+  expect(warnings()).toEqual([]);
+});
+
+test("Dropdown 默认按钮空格展开不重复包装 React Aria 键盘事件", async () => {
+  await render(<Dropdown items={[{ value: "new", label: "新建" }]} />);
+  const trigger = document.querySelector("button"); await act(() => trigger.focus()); await key(trigger, " " );
+  expect(document.querySelector('[role="menu"]')).toBeTruthy();
+  expect(warnings()).toEqual([]);
+});
+
+test("ContextMenu 的 Button 短按空格保留回调且没有事件警告", async () => {
+  let pressed = 0;
+  await render(<ContextMenu trigger={<Button onPress={() => pressed++}>文件</Button>} items={[{ value: "open", label: "打开" }]} />);
+  const trigger = document.querySelector("button"); await act(() => trigger.focus()); await key(trigger, " " );
+  expect(pressed).toBe(1);
+  expect(warnings()).toEqual([]);
+});
+
+test("ContextMenu 不重复包装文件树的 Pressable 触发器", async () => {
+  await render(<ContextMenu trigger={<RNW.Pressable role="treeitem" testID="tree-row"><RNW.Text>文件</RNW.Text></RNW.Pressable>}
+    items={[{ value: "open", label: "打开" }]} />);
+  const trigger = document.querySelector('[data-testid="tree-row"]');
+  expect(trigger.getAttribute("role")).toBe("treeitem");
+  expect(trigger.parentElement.getAttribute("role")).toBeNull();
+  expect(warnings()).toEqual([]);
+});
