@@ -15,9 +15,25 @@ const { createRoot } = await import('react-dom/client');
 const { TrueSheet } = await import('../node_modules/@lodev09/react-native-true-sheet/src/TrueSheet.web');
 const { TrueSheetProvider } = await import('../node_modules/@lodev09/react-native-true-sheet/src/TrueSheetProvider.web');
 const { observeSheetLayout } = await import('../node_modules/@lodev09/react-native-true-sheet/src/web/layout');
+const { TrueSheetBackground } = await import('../node_modules/@lodev09/react-native-true-sheet/src/TrueSheetBackground');
 let root;
 const wait = (ms=400) => new Promise(resolve => setTimeout(resolve, ms));
 afterEach(async () => { await act(() => root?.unmount()); document.body.replaceChildren(); });
+test('TrueSheet background stays out of pointer hit testing without a deprecated RNW prop', async () => {
+  const host = document.createElement('div');
+  document.body.append(host);
+  root = createRoot(host);
+  const warn = console.warn;
+  const warnings = [];
+  console.warn = (...args) => warnings.push(args.join(' '));
+  try {
+    await act(() => root.render(<TrueSheetBackground background={<span>background</span>} />));
+    expect(warnings.filter(message => message.includes('props.pointerEvents is deprecated'))).toEqual([]);
+    expect(getComputedStyle(host.firstElementChild).pointerEvents).toBe('none');
+  } finally {
+    console.warn = warn;
+  }
+});
 test('auto measurement stays invisible when navigation descendants explicitly restore visibility', () => {
   const drawer = document.createElement('div');
   const layout = document.createElement('div');

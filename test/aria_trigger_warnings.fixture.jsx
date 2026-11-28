@@ -45,6 +45,51 @@ async function key(node, value) {
 }
 afterEach(async () => { await act(() => root?.unmount()); root = undefined; await settle(); document.body.replaceChildren(); diagnostics.length = 0; });
 
+test("ContextMenu 不截断文件树首个 mousedown，关闭右键菜单后同一行仍能左键", async () => {
+  const presses = [];
+  const options = { bubbles: true, cancelable: true, detail: 1, clientX: 20, clientY: 10 };
+  await render(<ContextMenu trigger={<RNW.Pressable role="treeitem" testID="file" onPressIn={() => presses.push("in")} onPress={() => presses.push("press")}>
+    <RNW.Text>文件</RNW.Text>
+  </RNW.Pressable>} items={[{ value: "open", label: "打开" }]} />);
+  const row = document.querySelector('[data-testid="file"]');
+  const click = async () => {
+    const down = new win.MouseEvent("mousedown", { ...options, button: 0, buttons: 1 });
+    const reachedDocument = mock(() => {});
+    document.addEventListener("mousedown", reachedDocument, { once: true });
+    try {
+      await act(() => row.dispatchEvent(down));
+      await act(() => row.dispatchEvent(new win.MouseEvent("mouseup", { ...options, button: 0 })));
+      await act(() => row.dispatchEvent(new win.MouseEvent("click", { ...options, button: 0 })));
+      expect(reachedDocument).toHaveBeenCalledTimes(1);
+    } finally {
+      document.removeEventListener("mousedown", reachedDocument);
+    }
+  };
+  await click();
+  expect(presses).toEqual(["in", "press"]);
+  await act(() => row.dispatchEvent(new win.MouseEvent("contextmenu", { ...options, button: 2 })));
+  await settle();
+  const menu = document.querySelector('[role="menu"]');
+  expect(menu).toBeTruthy();
+  await key(menu, "Escape");
+  expect(document.querySelector('[role="menu"]')).toBeNull();
+  await click();
+  expect(presses).toEqual(["in", "press", "in", "press"]);
+  expect(diagnostics.filter(message => /Cannot record touch|Touch Bank:/.test(message))).toEqual([]);
+});
+
+test("ContextMenu 保留含输入框的 RNW 列表行语义，右键仍能打开", async () => {
+  await render(<ContextMenu trigger={<RNW.Pressable disabled testID="list-row"><textarea aria-label="描述" /></RNW.Pressable>}
+    items={[{ value: "manage", label: "管理" }]} />);
+  const row = document.querySelector('[data-testid="list-row"]');
+  expect(row.getAttribute("role")).toBeNull();
+  expect(warnings()).toEqual([]);
+  const input = row.querySelector("textarea");
+  await act(() => input.dispatchEvent(new win.MouseEvent("contextmenu", { bubbles: true, cancelable: true, button: 2 })));
+  await settle();
+  expect(document.querySelector('[role="menu"]')).toBeTruthy();
+});
+
 test("Tooltip 普通布局容器不引入交互角色警告或额外 Tab 站点", async () => {
   await render(<Tooltip content="完整路径"><RNW.View testID="path"><RNW.Text>文件名.md</RNW.Text></RNW.View></Tooltip>);
   expect(warnings()).toEqual([]);

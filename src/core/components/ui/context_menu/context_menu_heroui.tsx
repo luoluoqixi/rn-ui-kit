@@ -7,7 +7,7 @@ import { mergeProps } from "react-aria/mergeProps";
 import { mergeRefs } from "react-aria/mergeRefs";
 import { Pressable } from "react-aria-components/Pressable";
 import { ClearPressResponder } from "react-aria/private/interactions/PressResponder";
-import { Image, ScrollView, StyleSheet, Text, View, type PressableProps, type PressableStateCallbackType } from "react-native";
+import { Image, Pressable as NativePressable, ScrollView, StyleSheet, Text, View, type PressableProps, type PressableStateCallbackType } from "react-native";
 import { Button } from "../button";
 import { MenuSurface } from "../menu/menu_heroui";
 import { useContextMenuModel } from "./context_menu_heroui_shared";
@@ -51,11 +51,12 @@ export function ContextMenuHeroUI(p: ContextMenuProps) {
       ] : [childStyle, addedStyle];
   const props = { ...triggerProps, style };
   const interactive = asChild ?? ![View, Text, Image, ScrollView].some(type => element.type === type);
+  const useExistingPress = asChild ?? element.type === NativePressable;
   const trigger = interactive ? cloneElement(element, props) as JSX.Element
     : <div role="button" aria-disabled={m.disabled || undefined}>{cloneElement(element, props)}</div>;
   // 隔离嵌套菜单的触发器；自定义 RNW 子项只接入上下文菜单事件。
   const triggerNode = element.type === Button ? trigger
-    : asChild ? <ContextMenuChild child={trigger} disabled={m.disabled} />
+    : useExistingPress ? <ContextMenuChild child={trigger} disabled={m.disabled} />
     : <Pressable isDisabled={m.disabled}>{trigger}</Pressable>;
   return <ClearPressResponder><Menu {...p.herouiWebProps} trigger="contextMenu" isOpen={m.open} onOpenChange={m.setOpen}>
     {triggerNode}
