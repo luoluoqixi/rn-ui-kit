@@ -21,7 +21,10 @@ export function DropdownHost(p: DropdownProps) {
     tabIndex: p.triggerProps?.tabIndex ?? 0,
     onPress: (event: any) => {
       p.triggerProps?.onPress?.(event);
-      if (!event?.defaultPrevented && !disabled) model.present({ rect: measure() }, "pointer");
+      // RNW 的鼠标 onPress 本身来自 click，交给 click 捕获处理；
+      // 非原生按钮的键盘 onPress 不一定还会生成 click。
+      if (event?.nativeEvent?.type !== "click" && !event?.defaultPrevented && !disabled)
+        model.present({ rect: measure() }, "keyboard");
     },
   };
   const trigger = dropdownTrigger({ ...p, triggerProps },

@@ -1,7 +1,7 @@
 import { useButtonWebInterop } from "../button/button_web_interop";
 import { useDefaultTextStyle } from "../provider/font_provider";
 import { textWebStyle } from "../text/text_style_web";
-import { forwardRef, type ComponentProps } from "react";
+import { forwardRef, useRef, type ComponentProps } from "react";
 import { StyleSheet } from "react-native";
 import { Select as HeroSelect } from "@heroui/react/select";
 import { ListBox } from "@heroui/react/list-box";
@@ -20,6 +20,7 @@ import type { SelectHandle, SelectProps } from "./types";
 export const SelectHeroUI = forwardRef<SelectHandle, SelectProps>(function SelectHeroUI(p, ref) {
   const m = useHeroSelect(p, ref);
   const container = useOverlayPortalContainer();
+  const listRef = useRef<HTMLDivElement>(null);
   const c = p.contentProps;
   const native = p.nativeTrigger;
   const np = p.nativeTriggerProps;
@@ -44,14 +45,16 @@ export const SelectHeroUI = forwardRef<SelectHandle, SelectProps>(function Selec
         opacity={m.disabled ? p.nativeTriggerFeedbackOpacity?.disabled ?? .5 : m.open || isPressed ? p.nativeTriggerFeedbackOpacity?.webPress ?? .6 : isHovered && p.nativeTriggerHoverOpacity ? p.nativeTriggerFeedbackOpacity?.webHover ?? .7 : 1} />
         : <><HeroSelect.Value>{() => <SelectedLabel props={p} value={m.value} defaultOpacity={1} />}</HeroSelect.Value><HeroSelect.Indicator /></>}
     </HeroSelect.Trigger>
-    <HeroSelect.Popover {...c?.herouiWebProps} UNSTABLE_portalContainer={container ?? undefined}
+    <HeroSelect.Popover {...c?.herouiWebProps} UNSTABLE_portalContainer={container ?? undefined} scrollRef={listRef}
       className={c?.className} placement={c?.herouiWebProps?.placement ?? placement as ComponentProps<typeof HeroSelect.Popover>["placement"]}
       offset={c?.sideOffset ?? 8} style={{
         // Dialog / Sheet 的 portal 宿主没有宽度，不能用它的可用宽度收缩选项。
         width: "max-content", maxWidth: "calc(100svw - 2rem)",
+        display: "flex", flexDirection: "column", overflow: "hidden",
         ...c?.herouiWebProps?.style,
       }}>
-      <HeroUIOverlayLayer><ListBox aria-label={p.accessibilityLabel ?? "选项"}>
+      {/* React Aria 会将选中项滚入 ListBox；让它和定位逻辑使用同一个滚动区域。 */}
+      <HeroUIOverlayLayer><ListBox ref={listRef} style={{ minHeight: 0, overflowY: "auto" }} aria-label={p.accessibilityLabel ?? "选项"}>
         {m.groups.map(group => <ListBox.Section key={group.key} aria-label={typeof group.label === "string" ? group.label : "选项"}>
           {group.label != null && <Header>{resolveRenderProp(group.label, { value: m.value ?? "" })}</Header>}
           {group.items.map(item => {

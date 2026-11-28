@@ -7,6 +7,7 @@ globalThis.IS_REACT_ACT_ENVIRONMENT = true; globalThis.__DEV__ = false;
 globalThis.requestAnimationFrame = callback => setTimeout(callback, 0);
 const React = await import("react"); const { act } = React;
 const { createRoot } = await import("react-dom/client");
+const { flushSync } = await import("react-dom");
 const RNW = await import("react-native-web");
 function interop(Component) { return React.forwardRef(({ className, style, ...props }, ref) => <Component {...props} ref={ref}
   style={[className ? { $$css: true, tailwind: className } : {}, style]} />); }
@@ -33,6 +34,7 @@ mock.module("../src/core/components/ui/context_menu/context_menu_heroui", () => 
 mock.module("../src/core/components/ui/dropdown/dropdown_heroui", () => ({ DropdownHeroUI: () => null }));
 const contextHost = await import("../src/core/components/ui/context_menu/context_menu_host.web");
 const dropdownHost = await import("../src/core/components/ui/dropdown/dropdown_host.web");
+const { DropdownHost } = dropdownHost;
 mock.module("../src/core/components/ui/context_menu/context_menu_host", () => contextHost);
 mock.module("../src/core/components/ui/dropdown/dropdown_host", () => dropdownHost);
 const { MenuProvider } = await import("../src/core/components/ui/context_menu/menu_provider");
@@ -42,6 +44,27 @@ afterEach(async () => { await act(async () => root?.unmount()); root = undefined
 async function render(content) { root ??= createRoot(document.body.appendChild(document.createElement("div"))); await act(async () => root.render(content)); }
 const textNode = label => [...document.querySelectorAll("span,div")].find(node => node.textContent === label && node.childElementCount === 0);
 const rightClick = async label => { await act(async () => textNode(label).dispatchEvent(new win.MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: 17, clientY: 29 }))); };
+
+test("原生 Dropdown 的一次点击只创建一个菜单请求，关闭后可以再次打开", async () => {
+  const requests = [], close = [];
+  const adapter = { open(request) {
+    requests.push(request);
+    return { closed: new Promise(resolve => close.push(resolve)) };
+  } };
+  await render(<MenuProvider value={{ menuAdapter: adapter }}>
+    <DropdownHost nativeTrigger triggerLabel="排序" items={[{ value: "name" }]} />
+  </MenuProvider>);
+  const click = () => textNode("排序").dispatchEvent(new win.MouseEvent("click", {
+    bubbles: true, cancelable: true, detail: 1,
+  }));
+  // 强制提交离散事件更新，覆盖 React 在捕获回调的微任务之前提交的顺序。
+  await act(async () => flushSync(click));
+  expect(requests).toHaveLength(1);
+  await act(async () => close[0]());
+  expect(requests[0].isCurrent()).toBe(false);
+  await act(async () => flushSync(click));
+  expect(requests).toHaveLength(2);
+});
 
 test("NativeList root/section/item/custom menus inherit, override and disable external rendering", async () => {
   const requests = [], localRequests = []; const adapter = { open: request => { requests.push(request); return {}; } };

@@ -1236,7 +1236,7 @@ const styles = StyleSheet.create({
     width: "100%",
   },
   icon: { alignItems: "center", justifyContent: "center", minWidth: 24 },
-  labels: { flex: 1, gap: 2 },
+  labels: { flex: 1, gap: 2, minWidth: 0 },
   root: { flex: 1 },
   row: {
     alignSelf: "stretch",
