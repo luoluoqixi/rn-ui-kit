@@ -1,8 +1,8 @@
-import type { ComponentProps, KeyboardEventHandler, MouseEventHandler, ReactNode, RefObject } from "react";
+import type { ComponentProps, KeyboardEventHandler, MouseEventHandler, ReactNode, Ref, RefObject } from "react";
 import type { Menu } from "heroui-native/menu";
 import type { Dropdown } from "@heroui/react/dropdown";
 import type { MenuContentProps, MenuEntry } from "../menu/types";
-import type { PressableProps, ViewProps } from "react-native";
+import type { PressableProps, View, ViewProps } from "react-native";
 
 import type { NativeHapticsDelay, NativeHapticsSetting } from "../utils";
 import type { RenderProp } from "../utils/render";
@@ -59,7 +59,7 @@ export type ContextMenuNativeIosProps = {
 };
 
 export type ContextMenuContentProps = MenuContentProps;
-export type ContextMenuProps = ViewProps & ContextMenuRootExtensions;
+export type ContextMenuProps = ViewProps & ContextMenuRootExtensions & { ref?: Ref<View> };
 
 export type ContextMenuRootExtensions = MenuAdapterProps & {
   /** Internal handle used by NativeList's Android programmatic anchor. */

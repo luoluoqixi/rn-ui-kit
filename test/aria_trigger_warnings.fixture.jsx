@@ -26,6 +26,10 @@ const { MenubarHeroUI: Menubar } = await import("../src/core/components/ui/menub
 const { Button } = await import("../src/core/components/ui/button");
 const { DropdownHeroUI: Dropdown } = await import("../src/core/components/ui/dropdown/dropdown_heroui");
 const { ContextMenuHeroUI: ContextMenu } = await import("../src/core/components/ui/context_menu/context_menu_heroui");
+const contextMenuHost = await import("../src/core/components/ui/context_menu/context_menu_host.web");
+mock.module("../src/core/components/ui/context_menu/context_menu_host", () => contextMenuHost);
+const { ContextMenu: PublicContextMenu } = await import("../src/core/components/ui/context_menu/context_menu");
+const { MenuProvider } = await import("../src/core/components/ui/context_menu/menu_provider");
 const { createRoot } = await import("react-dom/client");
 const diagnostics = [];
 for (const method of ["warn", "error"]) {
@@ -136,6 +140,29 @@ test("Tooltip presentation 容器保留布局语义", async () => {
   await render(<Tooltip content="完整路径"><RNW.View role="presentation" tabIndex={-1} testID="path"><RNW.Text>文件名.md</RNW.Text></RNW.View></Tooltip>);
   expect(warnings()).toEqual([]);
   expect(document.querySelector('[data-testid="path"]').getAttribute("role")).toBe("presentation");
+});
+
+test.each([false, true])("Tooltip 可以锚定编辑器标签的 ContextMenu DOM（系统菜单 %s）", async (native) => {
+  const menuRef = React.createRef();
+  const triggerRef = React.createRef();
+  const onPointerMove = mock(() => {});
+  await render(<MenuProvider value={{ native, menuAdapter: { open: () => ({}) } }}>
+    <Tooltip content="目录/笔记.md" open>
+      <PublicContextMenu ref={menuRef} onPointerMove={onPointerMove} tabIndex={-1}
+        trigger={<RNW.Pressable ref={triggerRef} role="tab" testID="editor-tab" />}
+        triggerProps={{ asChild: true }} items={[{ value: "close", label: "关闭" }]} />
+    </Tooltip>
+  </MenuProvider>);
+  const tab = document.querySelector('[data-testid="editor-tab"]');
+  const tooltip = document.querySelector('[role="tooltip"]');
+  const anchor = native ? tab.parentElement : tab;
+  expect(menuRef.current === anchor).toBe(true);
+  expect(triggerRef.current === tab).toBe(true);
+  expect(tooltip.textContent).toBe("目录/笔记.md");
+  expect(anchor.getAttribute("aria-describedby")).toBe(tooltip.id);
+  await act(() => tab.dispatchEvent(new win.PointerEvent("pointermove", { bubbles: true })));
+  expect(onPointerMove).toHaveBeenCalledTimes(1);
+  expect(warnings()).toEqual([]);
 });
 
 test("Tooltip 禁用按钮不产生 focusable 警告", async () => {
